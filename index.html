@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Field Ledger">
+<meta name="theme-color" content="#12191A">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon-192.png">
+<title>Field Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#12191A;
+  --surface:#1B2426;
+  --raised:#232E30;
+  --line:#33403F;
+  --bone:#E8E2D4;
+  --muted:#8E9B95;
+  --dim:#63716D;
+  --punk:#E8386D;
+  --ochre:#D4A03C;
+  --moss:#8FA97C;
+  --violet:#A78BC4;
+  --teal:#5FA8B5;
+  --rust:#C86B4A;
+  --rail:76px;
+  --pad:20px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--ink);
+  color:var(--bone);
+  font-family:"Newsreader",Georgia,serif;
+  font-size:17px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior:none;
+}
+button,input,select,textarea{font:inherit;color:inherit;background:none;border:none;outline:none}
+button{cursor:pointer}
+::selection{background:var(--punk);color:#fff}
+:focus-visible{outline:2px solid var(--punk);outline-offset:2px;border-radius:3px}
+
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.disp{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em}
+
+/* ---------- shell ---------- */
+#app{display:flex;flex-direction:column;height:100dvh}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:var(--pad);padding-bottom:110px}
+
+nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  display:flex;background:rgba(18,25,26,.94);
+  backdrop-filter:blur(14px);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+nav button{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:11px 2px 9px;color:var(--dim);position:relative;
+}
+nav button span{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase}
+nav button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--bone)}
+nav button.on::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:22px;height:2px;background:var(--punk)}
+
+@media (min-width:820px){
+  #app{flex-direction:row}
+  nav{position:static;flex-direction:column;width:var(--rail);border-top:none;border-right:1px solid var(--line);padding:18px 0;gap:2px;background:var(--surface)}
+  nav button{flex:0 0 auto;padding:13px 2px}
+  nav button.on::before{top:50%;left:0;transform:translateY(-50%);width:2px;height:24px}
+  main{padding:34px 40px 60px}
+  :root{--pad:34px}
+}
+
+/* ---------- type ---------- */
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+h1{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:34px;line-height:1.05;letter-spacing:-.03em;margin:6px 0 2px}
+h2{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:15px;letter-spacing:.01em}
+.sub{color:var(--muted);font-size:15px}
+.head{margin-bottom:26px}
+
+/* ---------- the spine (signature) ---------- */
+.spine{position:relative;padding-left:26px;margin-bottom:30px}
+.spine::before{content:"";position:absolute;left:6px;top:4px;bottom:4px;width:1px;background:var(--line)}
+.spine-label{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.spine-label .count{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--dim)}
+.knot{position:absolute;left:2px;width:9px;height:9px;border-radius:50%;background:var(--ink);border:1px solid var(--line);margin-top:12px}
+.knot.hot{border-color:var(--punk);background:var(--punk)}
+.knot.done{background:var(--line);border-color:var(--line)}
+
+/* ---------- rows ---------- */
+.row{position:relative;display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid rgba(51,64,63,.55)}
+.row:last-child{border-bottom:none}
+.row .body{flex:1;min-width:0}
+.row .title{font-size:16.5px;line-height:1.35}
+.row.done .title{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--line)}
+.row .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:5px}
+.tick{
+  flex:0 0 auto;width:19px;height:19px;border:1.5px solid var(--line);border-radius:5px;margin-top:2px;
+  display:flex;align-items:center;justify-content:center;transition:.15s;
+}
+.tick.on{background:var(--moss);border-color:var(--moss)}
+.tick svg{width:11px;height:11px;stroke:var(--ink);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.tick.on svg{opacity:1}
+.rowbtn{flex:0 0 auto;color:var(--dim);padding:4px;margin:-4px}
+.rowbtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round}
+
+/* ---------- chips ---------- */
+.chip{
+  font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  padding:3px 7px;border-radius:3px;border:1px solid;white-space:nowrap;
+}
+.chip.plain{border-color:var(--line);color:var(--muted)}
+.chip.hot{border-color:var(--punk);color:var(--punk)}
+.chip.warn{border-color:var(--ochre);color:var(--ochre)}
+.brandchip{display:inline-flex;align-items:center;gap:6px;font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.brandchip i{width:7px;height:7px;border-radius:2px;display:block;flex:0 0 auto}
+.when{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--dim);letter-spacing:.04em}
+
+/* ---------- cards / stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:30px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:13px 14px}
+.stat .n{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:27px;line-height:1;letter-spacing:-.02em}
+.stat .n small{font-size:14px;color:var(--dim);font-weight:600}
+.stat .l{margin-top:6px}
+.bar{height:3px;background:var(--line);border-radius:2px;margin-top:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--punk);border-radius:2px;transition:width .4s}
+
+/* ---------- quick add ---------- */
+.quick{display:flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:7px 8px 7px 14px;margin-bottom:26px}
+.quick input{flex:1;min-width:0;font-size:16px}
+.quick input::placeholder{color:var(--dim)}
+.quick select{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:var(--raised);border-radius:6px;padding:7px 6px}
+.quick .go{background:var(--punk);color:#fff;border-radius:6px;width:34px;height:32px;display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1}
+
+/* ---------- buttons ---------- */
+.btn{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;padding:9px 14px;border-radius:7px;border:1px solid var(--line);color:var(--muted)}
+.btn:hover{color:var(--bone);border-color:var(--muted)}
+.btn.solid{background:var(--punk);border-color:var(--punk);color:#fff}
+.btn.solid:hover{background:#f04a7c;border-color:#f04a7c;color:#fff}
+.btn.danger:hover{color:var(--punk);border-color:var(--punk)}
+.toolbar{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:20px}
+.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:18px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters button{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:7px 11px;border-radius:20px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.filters button.on{border-color:var(--bone);color:var(--bone)}
+
+/* ---------- calendar ---------- */
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.calnav{display:flex;gap:6px}
+.calnav button{width:34px;height:34px;border:1px solid var(--line);border-radius:7px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.dow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}
+.dow div{text-align:center;font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.1em;color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cell{
+  aspect-ratio:1/1;border:1px solid transparent;border-radius:8px;background:var(--surface);
+  padding:5px 4px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;
+}
+.cell.out{background:transparent;color:var(--dim);opacity:.4}
+.cell.today{border-color:var(--punk)}
+.cell.sel{background:var(--raised);border-color:var(--muted)}
+.cell .d{font-family:"IBM Plex Mono",monospace;font-size:12px}
+.dots{display:flex;flex-wrap:wrap;gap:2.5px;justify-content:center}
+.dots i{width:5px;height:5px;border-radius:50%;display:block}
+@media (min-width:820px){.cell{aspect-ratio:1/.72}}
+
+/* ---------- board ---------- */
+.board{display:flex;gap:12px;overflow-x:auto;padding-bottom:14px;scrollbar-width:thin}
+.col{flex:0 0 240px;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:12px}
+.col h3{display:flex;justify-content:space-between;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:10px}
+.card{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:10px 11px;margin-bottom:8px;cursor:pointer}
+.card .t{font-size:15px;line-height:1.3}
+.card .m{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:7px}
+
+/* ---------- journal ---------- */
+.entry{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:15px 16px;margin-bottom:10px;cursor:pointer}
+.entry .t{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.entry p{color:var(--muted);font-size:15.5px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.entry img{width:100%;border-radius:6px;margin-top:10px;background:#fff}
+
+/* ---------- empty ---------- */
+.empty{border:1px dashed var(--line);border-radius:11px;padding:26px 20px;text-align:center;color:var(--dim)}
+.empty b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-weight:700;color:var(--muted);font-size:16px;margin-bottom:4px}
+
+/* ---------- modal ---------- */
+.scrim{position:fixed;inset:0;background:rgba(9,13,14,.72);backdrop-filter:blur(3px);z-index:90;display:flex;align-items:flex-end;justify-content:center;padding:0}
+@media (min-width:820px){.scrim{align-items:center;padding:30px}}
+.sheet{
+  width:100%;max-width:520px;max-height:88dvh;overflow-y:auto;background:var(--surface);
+  border:1px solid var(--line);border-radius:16px 16px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+}
+@media (min-width:820px){.sheet{border-radius:14px;padding:26px}}
+.sheet h2{font-size:20px;margin-bottom:18px}
+label{display:block;margin-bottom:14px}
+label .lb{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:6px}
+.field{width:100%;background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:11px 12px;font-size:16px}
+.field:focus{border-color:var(--muted)}
+textarea.field{min-height:160px;resize:vertical;line-height:1.6}
+select.field{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
+.acts .left{margin-right:auto}
+
+/* ---------- sketch ---------- */
+.pad{background:#F3EEE2;border-radius:9px;touch-action:none;display:block;width:100%;border:1px solid var(--line)}
+.padbar{display:flex;gap:7px;align-items:center;margin-top:9px;flex-wrap:wrap}
+.swatch{width:22px;height:22px;border-radius:50%;border:2px solid transparent}
+.swatch.on{border-color:var(--bone)}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,14px);z-index:120;background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:10px 16px;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.06em;opacity:0;pointer-events:none;transition:.25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (min-width:820px){#toast{bottom:34px;left:auto;right:34px;transform:translate(0,14px)}#toast.on{transform:translate(0,0)}}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="view"></main>
+  <nav id="nav"></nav>
+</div>
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+/* ============ constants ============ */
+const KEY = "fieldledger.v1";
+
+const BRANDS = [
+  { id:"tab",  name:"Thicket and Bone",  color:"#8FA97C" },
+  { id:"tfc",  name:"Feathered Chronicles", color:"#A78BC4" },
+  { id:"bwn",  name:"Beasts We Needed",  color:"#D4A03C" },
+  { id:"bd",   name:"Byers Design",      color:"#5FA8B5" },
+  { id:"kha",  name:"Kate Helps Animals",color:"#C86B4A" },
+  { id:"none", name:"Personal",          color:"#63716D" }
+];
+
+const PLATFORMS = ["Substack","MoonX","Podcast","Website","Social","Client","Print"];
+const STAGES = [
+  { id:"idea",       name:"Idea" },
+  { id:"research",   name:"Researching" },
+  { id:"draft",      name:"Drafting" },
+  { id:"edit",       name:"Editing" },
+  { id:"scheduled",  name:"Scheduled" },
+  { id:"published",  name:"Published" }
+];
+const PRIOS = [
+  { id:"high", name:"High" },
+  { id:"med",  name:"Medium" },
+  { id:"low",  name:"Low" },
+  { id:"",     name:"None" }
+];
+
+const ICONS = {
+  today:'<path d="M3 5h18"/><path d="M3 12h18"/><path d="M3 19h11"/>',
+  cal:'<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
+  task:'<rect x="3" y="3.5" width="18" height="17" rx="3"/><path d="M8 12l3 3 5-6"/>',
+  content:'<path d="M12 3l9 4.8-9 4.8-9-4.8z"/><path d="M3 12.4l9 4.8 9-4.8"/><path d="M3 16.9l9 4.8 9-4.8"/>',
+  journal:'<path d="M5 3.5h13a1.5 1.5 0 011.5 1.5v14a1.5 1.5 0 01-1.5 1.5H5z"/><path d="M5 3.5A1.5 1.5 0 003.5 5v14A1.5 1.5 0 015 20.5"/><path d="M8.5 8.5h7M8.5 12h5"/>',
+  set:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>',
+  check:'<path d="M2 6.5l3.2 3.5L11 2"/>',
+  edit:'<path d="M12 20h8"/><path d="M15.5 4.5a2.1 2.1 0 013 3L7.5 18.5 3 20l1.5-4.5z"/>',
+  left:'<path d="M14 6l-6 6 6 6"/>',
+  right:'<path d="M10 6l6 6-6 6"/>'
+};
+
+const NAV = [
+  { id:"today",   label:"Today",   icon:"today" },
+  { id:"cal",     label:"Calendar",icon:"cal" },
+  { id:"tasks",   label:"Tasks",   icon:"task" },
+  { id:"content", label:"Content", icon:"content" },
+  { id:"journal", label:"Journal", icon:"journal" },
+  { id:"set",     label:"Settings",icon:"set" }
+];
+
+/* ============ state ============ */
+let S = {
+  name: "",
+  items: [],
+  cadence: { moonxPerWeek: 3 },
+  ui: { view:"today", calMonth:null, calSel:null, taskFilter:"open", taskSort:"prio", brandFilter:"all", jTab:"entries" }
+};
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      S.name = d.name || "";
+      S.items = Array.isArray(d.items) ? d.items : [];
+      if(d.cadence) S.cadence = Object.assign(S.cadence, d.cadence);
+    }
+  }catch(e){ console.warn("Could not read saved data", e); }
+}
+function save(){
+  try{
+    localStorage.setItem(KEY, JSON.stringify({ name:S.name, items:S.items, cadence:S.cadence, v:1 }));
+  }catch(e){
+    toast("Storage is full. Export a backup, then clear old sketches.");
+  }
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+/* ============ dates ============ */
+const pad2 = n => String(n).padStart(2,"0");
+function iso(d){ return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()); }
+function parseISO(s){ const p = String(s).split("-").map(Number); return new Date(p[0], p[1]-1, p[2]); }
+const TODAY = () => iso(new Date());
+const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+function fmt(s){
+  if(!s) return "";
+  const d = parseISO(s), t = parseISO(TODAY());
+  const diff = Math.round((d - t) / 86400000);
+  if(diff === 0) return "Today";
+  if(diff === 1) return "Tomorrow";
+  if(diff === -1) return "Yesterday";
+  if(diff > 1 && diff < 7) return DOW[d.getDay()];
+  return MON[d.getMonth()].slice(0,3) + " " + d.getDate();
+}
+function weekStart(d){
+  const x = new Date(d);
+  const day = (x.getDay() + 6) % 7; // Monday start
+  x.setDate(x.getDate() - day);
+  return iso(x);
+}
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brandOf = id => BRANDS.find(b => b.id === id) || BRANDS[5];
+const stageName = id => (STAGES.find(s => s.id === id) || STAGES[0]).name;
+
+/* ============ items ============ */
+function add(o){
+  const it = Object.assign({
+    id: uid(), type:"task", title:"", date:null, time:"", brand:"none",
+    platform:"", stage:"idea", prio:"", done:false, body:"", sketch:null,
+    created: new Date().toISOString()
+  }, o);
+  S.items.unshift(it);
+  save();
+  return it;
+}
+const find = id => S.items.find(i => i.id === id);
+function update(id, patch){ const i = find(id); if(i){ Object.assign(i, patch); save(); } }
+function remove(id){ S.items = S.items.filter(i => i.id !== id); save(); }
+
+const byType = t => S.items.filter(i => i.type === t);
+function onDate(d){ return S.items.filter(i => i.date === d && i.type !== "note"); }
+
+function journalStreak(){
+  const days = new Set(byType("journal").map(i => i.date).filter(Boolean));
+  let n = 0, c = new Date();
+  if(!days.has(iso(c))) c.setDate(c.getDate() - 1);
+  while(days.has(iso(c))){ n++; c.setDate(c.getDate() - 1); }
+  return n;
+}
+function moonxThisWeek(){
+  const ws = weekStart(new Date());
+  return byType("content").filter(i =>
+    i.platform === "MoonX" && i.date && i.date >= ws &&
+    (i.stage === "scheduled" || i.stage === "published")
+  ).length;
+}
+
+/* ============ small render helpers ============ */
+const svg = (k, cls) => '<svg class="'+(cls||"")+'" viewBox="0 0 24 24">'+ICONS[k]+'</svg>';
+
+function brandChip(id){
+  const b = brandOf(id);
+  if(b.id === "none") return "";
+  return '<span class="brandchip"><i style="background:'+b.color+'"></i>'+esc(b.name)+'</span>';
+}
+function prioChip(p){
+  if(p === "high") return '<span class="chip hot">High</span>';
+  if(p === "med")  return '<span class="chip warn">Med</span>';
+  return "";
+}
+function emptyBox(title, hint){
+  return '<div class="empty"><b>'+esc(title)+'</b>'+esc(hint)+'</div>';
+}
+
+function taskRow(i){
+  return '<div class="row '+(i.done?"done":"")+'">'+
+    '<button class="tick '+(i.done?"on":"")+'" data-toggle="'+i.id+'" aria-label="Mark done">'+svg("check")+'</button>'+
+    '<div class="body"><div class="title">'+esc(i.title)+'</div><div class="meta">'+
+      (i.date ? '<span class="when">'+fmt(i.date)+'</span>' : "")+
+      prioChip(i.prio)+ brandChip(i.brand)+
+    '</div></div>'+
+    '<button class="rowbtn" data-edit="'+i.id+'" aria-label="Edit">'+svg("edit")+'</button>'+
+  '</div>';
+}
+function contentRow(i){
+  const b = brandOf(i.brand);
+  return '<div class="row">'+
+    '<div class="body"><div class="title">'+esc(i.title)+'</div><div class="meta">'+
+      '<span class="chip plain" style="border-color:'+b.color+'55;color:'+b.color+'">'+esc(stageName(i.stage))+'</span>'+
+      (i.platform ? '<span class="chip plain">'+esc(i.platform)+'</span>' : "")+
+      (i.date ? '<span class="when">'+fmt(i.date)+'</span>' : "")+
+      brandChip(i.brand)+
+    '</div></div>'+
+    '<button class="rowbtn" data-edit="'+i.id+'" aria-label="Edit">'+svg("edit")+'</button>'+
+  '</div>';
+}
+function eventRow(i){
+  return '<div class="row">'+
+    '<div class="body"><div class="title">'+esc(i.title)+'</div><div class="meta">'+
+      (i.time ? '<span class="when">'+esc(i.time)+'</span>' : '<span class="when">All day</span>')+
+      brandChip(i.brand)+
+    '</div></div>'+
+    '<button class="rowbtn" data-edit="'+i.id+'" aria-label="Edit">'+svg("edit")+'</button>'+
+  '</div>';
+}
+function anyRow(i){
+  if(i.type === "task") return taskRow(i);
+  if(i.type === "content") return contentRow(i);
+  return eventRow(i);
+}
+function spine(label, items, renderer, hot){
+  if(!items.length) return "";
+  return '<section class="spine"><div class="knot '+(hot?"hot":"")+'"></div>'+
+    '<div class="spine-label"><h2>'+esc(label)+'</h2><span class="count">'+items.length+'</span></div>'+
+    items.map(renderer).join("")+'</section>';
+}
+
+/* ============ views ============ */
+function viewToday(){
+  const t = TODAY();
+  const d = new Date();
+  const tasks = byType("task");
+  const dueToday = tasks.filter(i => !i.done && i.date && i.date <= t);
+  const noDate = tasks.filter(i => !i.done && !i.date).slice(0,6);
+  const events = onDate(t).filter(i => i.type === "event");
+  const inFlight = byType("content").filter(i => i.stage === "draft" || i.stage === "edit");
+  const horizon = new Date(); horizon.setDate(horizon.getDate() + 7);
+  const ahead = S.items
+    .filter(i => i.type !== "note" && i.type !== "journal" && !i.done && i.date && i.date > t && i.date <= iso(horizon))
+    .sort((a,b) => a.date < b.date ? -1 : 1);
+  const openTasks = tasks.filter(i => !i.done).length;
+  const mw = moonxThisWeek(), target = S.cadence.moonxPerWeek;
+
+  const empty = !dueToday.length && !noDate.length && !events.length && !inFlight.length && !ahead.length;
+
+  return '<header class="head">'+
+      '<div class="eyebrow">'+DOW[d.getDay()]+' &middot; '+MON[d.getMonth()]+' '+d.getDate()+'</div>'+
+      '<h1>'+(S.name ? esc(S.name.split(" ")[0])+"&rsquo;s ledger" : "The ledger")+'</h1>'+
+      '<div class="sub">Everything you owe today, in one column.</div>'+
+    '</header>'+
+    quickAdd()+
+    '<div class="stats">'+
+      stat(openTasks, "", "Tasks open")+
+      stat(mw, "/"+target, "MoonX this week", Math.min(100, mw/target*100))+
+      stat(byType("content").filter(i=>i.stage!=="published").length, "", "Pieces in motion")+
+      stat(journalStreak(), "", "Journal streak")+
+    '</div>'+
+    (empty ? emptyBox("Nothing on the line yet", "Add a task or a piece above and it will show up here, on the calendar, and in its own view.") : "")+
+    spine("Due", dueToday, taskRow, true)+
+    spine("On the calendar", events, eventRow)+
+    spine("In flight", inFlight, contentRow)+
+    spine("Next seven days", ahead, anyRow)+
+    spine("Unscheduled", noDate, taskRow);
+}
+function stat(n, suffix, label, pct){
+  return '<div class="stat"><div class="n">'+n+(suffix?'<small>'+suffix+'</small>':"")+'</div>'+
+    '<div class="eyebrow l">'+esc(label)+'</div>'+
+    (pct != null ? '<div class="bar"><i style="width:'+pct+'%"></i></div>' : "")+'</div>';
+}
+function quickAdd(){
+  return '<div class="quick">'+
+    '<input id="qa" placeholder="Add anything, then pick what it is" autocomplete="off">'+
+    '<select id="qt"><option value="task">Task</option><option value="content">Piece</option><option value="event">Event</option><option value="note">Note</option></select>'+
+    '<button class="go" id="qgo" aria-label="Add">+</button></div>';
+}
+
+function viewCal(){
+  const now = new Date();
+  const cm = S.ui.calMonth || (now.getFullYear()+"-"+pad2(now.getMonth()+1));
+  const y = +cm.split("-")[0], m = +cm.split("-")[1] - 1;
+  const first = new Date(y, m, 1);
+  const start = (first.getDay() + 6) % 7;
+  const days = new Date(y, m+1, 0).getDate();
+  const prevDays = new Date(y, m, 0).getDate();
+  const t = TODAY();
+  const sel = S.ui.calSel;
+
+  let cells = "";
+  for(let k = start; k > 0; k--) cells += '<div class="cell out"><span class="d">'+(prevDays-k+1)+'</span></div>';
+  for(let dnum = 1; dnum <= days; dnum++){
+    const ds = y+"-"+pad2(m+1)+"-"+pad2(dnum);
+    const its = onDate(ds);
+    const dots = its.slice(0,4).map(i => '<i style="background:'+brandOf(i.brand).color+'"></i>').join("");
+    cells += '<button class="cell '+(ds===t?"today":"")+' '+(ds===sel?"sel":"")+'" data-day="'+ds+'">'+
+      '<span class="d">'+dnum+'</span><span class="dots">'+dots+'</span></button>';
+  }
+  const tail = (7 - ((start + days) % 7)) % 7;
+  for(let k = 1; k <= tail; k++) cells += '<div class="cell out"><span class="d">'+k+'</span></div>';
+
+  const selItems = sel ? onDate(sel) : [];
+
+  return '<header class="head"><div class="eyebrow">Calendar</div><h1>'+MON[m]+' '+y+'</h1>'+
+    '<div class="sub">Tasks, events, and scheduled pieces share this grid.</div></header>'+
+    '<div class="calhead"><div class="calnav">'+
+      '<button data-mon="-1" aria-label="Previous month">'+svg("left")+'</button>'+
+      '<button data-mon="0" class="btn" style="width:auto;padding:0 12px">Today</button>'+
+      '<button data-mon="1" aria-label="Next month">'+svg("right")+'</button>'+
+    '</div><button class="btn" data-new="event">+ Event</button></div>'+
+    '<div class="dow">'+["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>'<div>'+x+'</div>').join("")+'</div>'+
+    '<div class="grid">'+cells+'</div>'+
+    (sel ? '<section class="spine" style="margin-top:28px"><div class="knot"></div>'+
+      '<div class="spine-label"><h2>'+fmt(sel)+'</h2><span class="count">'+selItems.length+'</span></div>'+
+      (selItems.length ? selItems.map(anyRow).join("") : '<div class="sub" style="padding:8px 0">Nothing scheduled.</div>')+
+      '</section>' : "");
+}
+
+function viewTasks(){
+  let list = byType("task");
+  const f = S.ui.taskFilter;
+  if(f === "open") list = list.filter(i => !i.done);
+  if(f === "done") list = list.filter(i => i.done);
+  if(f === "today") list = list.filter(i => !i.done && i.date && i.date <= TODAY());
+
+  const rank = { high:0, med:1, low:2, "":3 };
+  const s = S.ui.taskSort;
+  list = list.slice().sort((a,b) => {
+    if(s === "prio") return (rank[a.prio]-rank[b.prio]) || ((a.date||"9")<(b.date||"9")?-1:1);
+    if(s === "due")  return (a.date||"9999") < (b.date||"9999") ? -1 : 1;
+    return a.created < b.created ? 1 : -1;
+  });
+
+  return '<header class="head"><div class="eyebrow">Tasks</div><h1>Get it done</h1>'+
+    '<div class="sub">Give a task a date and it lands on the calendar.</div></header>'+
+    '<div class="toolbar"><button class="btn solid" data-new="task">+ Task</button>'+
+      sortBtn("prio","Priority")+sortBtn("due","Due")+sortBtn("new","Newest")+'</div>'+
+    '<div class="filters">'+["open","today","done","all"].map(k =>
+      '<button data-tf="'+k+'" class="'+(f===k?"on":"")+'">'+k+'</button>').join("")+'</div>'+
+    (list.length ? list.map(taskRow).join("") : emptyBox("No tasks here", "Use the filter above, or add one."));
+}
+function sortBtn(k, label){
+  return '<button class="btn '+(S.ui.taskSort===k?"":"")+'" data-ts="'+k+'" style="'+(S.ui.taskSort===k?"color:var(--bone);border-color:var(--bone)":"")+'">'+label+'</button>';
+}
+
+function viewContent(){
+  const bf = S.ui.brandFilter;
+  let list = byType("content");
+  if(bf !== "all") list = list.filter(i => i.brand === bf);
+  const mw = moonxThisWeek(), target = S.cadence.moonxPerWeek;
+
+  const cols = STAGES.map(st => {
+    const items = list.filter(i => i.stage === st.id);
+    return '<div class="col"><h3>'+st.name+'<span>'+items.length+'</span></h3>'+
+      items.map(i => {
+        const b = brandOf(i.brand);
+        return '<div class="card" data-edit="'+i.id+'"><div class="t">'+esc(i.title)+'</div><div class="m">'+
+          '<span class="brandchip"><i style="background:'+b.color+'"></i>'+esc(b.name)+'</span>'+
+          (i.platform ? '<span class="chip plain">'+esc(i.platform)+'</span>' : "")+
+          (i.date ? '<span class="when">'+fmt(i.date)+'</span>' : "")+
+        '</div></div>';
+      }).join("")+
+      (items.length ? "" : '<div class="sub" style="font-size:13px;color:var(--dim);padding:4px 2px">Empty</div>')+
+    '</div>';
+  }).join("");
+
+  return '<header class="head"><div class="eyebrow">Content</div><h1>The pipeline</h1>'+
+    '<div class="sub">One row per piece, from first idea to published.</div></header>'+
+    '<div class="stats"><div class="stat"><div class="n">'+mw+'<small>/'+target+'</small></div>'+
+      '<div class="eyebrow l">MoonX this week</div><div class="bar"><i style="width:'+Math.min(100,mw/target*100)+'%"></i></div></div>'+
+      stat(list.filter(i=>i.stage!=="published").length,"","Open pieces")+
+      stat(list.filter(i=>i.stage==="published").length,"","Published")+
+    '</div>'+
+    '<div class="toolbar"><button class="btn solid" data-new="content">+ Piece</button></div>'+
+    '<div class="filters"><button data-bf="all" class="'+(bf==="all"?"on":"")+'">All brands</button>'+
+      BRANDS.map(b => '<button data-bf="'+b.id+'" class="'+(bf===b.id?"on":"")+'">'+esc(b.name)+'</button>').join("")+'</div>'+
+    '<div class="board">'+cols+'</div>';
+}
+
+function viewJournal(){
+  const tab = S.ui.jTab;
+  const entries = byType("journal").slice().sort((a,b) => (b.date||"") < (a.date||"") ? -1 : 1);
+  const notes = byType("note");
+
+  const body = tab === "entries"
+    ? (entries.length ? entries.map(i =>
+        '<div class="entry" data-edit="'+i.id+'"><div class="eyebrow">'+fmt(i.date)+'</div>'+
+        '<div class="t">'+esc(i.title || "Untitled")+'</div>'+
+        (i.body ? '<p>'+esc(i.body)+'</p>' : "")+
+        (i.sketch ? '<img src="'+i.sketch+'" alt="Sketch">' : "")+'</div>').join("")
+      : emptyBox("No entries yet", "Write a line or sketch something. Pencil pressure works on iPad."))
+    : (notes.length ? notes.map(i =>
+        '<div class="row"><div class="body"><div class="title">'+esc(i.title)+'</div>'+
+        (i.body ? '<div class="sub" style="font-size:15px;margin-top:4px">'+esc(i.body)+'</div>' : "")+
+        '<div class="meta">'+brandChip(i.brand)+'</div></div>'+
+        '<button class="rowbtn" data-edit="'+i.id+'" aria-label="Edit">'+svg("edit")+'</button></div>').join("")
+      : emptyBox("No notes yet", "Quick captures land here, undated and out of the way."));
+
+  return '<header class="head"><div class="eyebrow">Journal</div><h1>'+(tab==="entries"?"Reflections":"Curiosities")+'</h1>'+
+    '<div class="sub">'+(tab==="entries"?"Dated entries, with room to draw.":"Loose thoughts with no deadline attached.")+'</div></header>'+
+    '<div class="toolbar"><button class="btn solid" data-new="'+(tab==="entries"?"journal":"note")+'">+ '+(tab==="entries"?"Entry":"Note")+'</button></div>'+
+    '<div class="filters"><button data-jt="entries" class="'+(tab==="entries"?"on":"")+'">Entries</button>'+
+      '<button data-jt="notes" class="'+(tab==="notes"?"on":"")+'">Notes</button></div>'+
+    body;
+}
+
+function viewSet(){
+  const counts = ["task","event","content","journal","note"].map(t =>
+    '<div class="row"><div class="body"><div class="title" style="font-size:15px">'+t+'</div></div>'+
+    '<span class="when">'+byType(t).length+'</span></div>').join("");
+
+  return '<header class="head"><div class="eyebrow">Settings</div><h1>Your ledger</h1>'+
+    '<div class="sub">Everything lives in this browser. Export often.</div></header>'+
+    '<label><span class="lb">Your name</span><input class="field" id="sname" value="'+esc(S.name)+'" placeholder="Katie"></label>'+
+    '<label><span class="lb">MoonX pieces per week</span><input class="field" id="scad" type="number" min="0" max="21" value="'+S.cadence.moonxPerWeek+'"></label>'+
+    '<div class="toolbar" style="margin-top:6px"><button class="btn solid" id="ssave">Save</button></div>'+
+    '<section class="spine" style="margin-top:30px"><div class="knot"></div>'+
+      '<div class="spine-label"><h2>What is stored</h2></div>'+counts+'</section>'+
+    '<div class="toolbar"><button class="btn" id="sexp">Export backup</button>'+
+      '<button class="btn" id="simp">Import backup</button>'+
+      '<button class="btn danger" id="srst">Erase everything</button></div>'+
+    '<p class="sub" style="font-size:14px;color:var(--dim);margin-top:14px">Data is saved to this browser only. iPad and iPhone keep separate copies, so export from one and import to the other to move between them.</p>'+
+    '<input type="file" id="sfile" accept="application/json" style="display:none">';
+}
+
+/* ============ render ============ */
+const VIEWS = { today:viewToday, cal:viewCal, tasks:viewTasks, content:viewContent, journal:viewJournal, set:viewSet };
+
+function render(){
+  const v = S.ui.view;
+  document.getElementById("view").innerHTML = VIEWS[v]();
+  document.getElementById("view").scrollTop = 0;
+  document.getElementById("nav").innerHTML = NAV.map(n =>
+    '<button data-nav="'+n.id+'" class="'+(v===n.id?"on":"")+'" aria-label="'+n.label+'">'+svg(n.icon)+'<span>'+n.label+'</span></button>'
+  ).join("");
+  if(v === "set") wireSettings();
+  if(v === "today") wireQuick();
+}
+function go(v){ S.ui.view = v; render(); }
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), 2400);
+}
+
+/* ============ quick add ============ */
+function wireQuick(){
+  const inp = document.getElementById("qa");
+  const go2 = () => {
+    const val = inp.value.trim();
+    if(!val) return;
+    const type = document.getElementById("qt").value;
+    const o = { type, title: val };
+    if(type === "task" || type === "event") o.date = TODAY();
+    if(type === "journal") o.date = TODAY();
+    add(o);
+    inp.value = "";
+    render();
+    toast("Added");
+  };
+  document.getElementById("qgo").onclick = go2;
+  inp.addEventListener("keydown", e => { if(e.key === "Enter") go2(); });
+}
+
+/* ============ settings wiring ============ */
+function wireSettings(){
+  document.getElementById("ssave").onclick = () => {
+    S.name = document.getElementById("sname").value.trim();
+    S.cadence.moonxPerWeek = Math.max(1, +document.getElementById("scad").value || 3);
+    save(); render(); toast("Saved");
+  };
+  document.getElementById("sexp").onclick = () => {
+    const blob = new Blob([JSON.stringify({ name:S.name, items:S.items, cadence:S.cadence, v:1 }, null, 2)], { type:"application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "field-ledger-" + TODAY() + ".json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast("Backup downloaded");
+  };
+  const file = document.getElementById("sfile");
+  document.getElementById("simp").onclick = () => file.click();
+  file.onchange = () => {
+    const f = file.files[0];
+    if(!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try{
+        const d = JSON.parse(r.result);
+        if(!Array.isArray(d.items)) throw new Error("bad file");
+        S.items = d.items;
+        S.name = d.name || S.name;
+        if(d.cadence) S.cadence = Object.assign(S.cadence, d.cadence);
+        save(); render(); toast("Backup loaded");
+      }catch(e){ toast("That file is not a Field Ledger backup."); }
+    };
+    r.readAsText(f);
+  };
+  document.getElementById("srst").onclick = () => {
+    confirmSheet("Erase everything?", "This clears every task, piece, entry, and note in this browser. Export a backup first if you want to keep it.", () => {
+      S.items = []; save(); render(); toast("Ledger cleared");
+    });
+  };
+}
+
+/* ============ modal ============ */
+function closeSheet(){ document.getElementById("modal").innerHTML = ""; }
+
+function openSheet(html, wire){
+  const m = document.getElementById("modal");
+  m.innerHTML = '<div class="scrim" data-scrim><div class="sheet" role="dialog" aria-modal="true">'+html+'</div></div>';
+  m.querySelector("[data-scrim]").addEventListener("pointerdown", e => { if(e.target.hasAttribute("data-scrim")) closeSheet(); });
+  m.querySelectorAll("[data-close]").forEach(b => b.onclick = closeSheet);
+  if(wire) wire(m);
+  const f = m.querySelector(".field");
+  if(f) setTimeout(() => f.focus(), 60);
+}
+
+function confirmSheet(title, msg, ok){
+  openSheet('<h2>'+esc(title)+'</h2><p class="sub">'+esc(msg)+'</p>'+
+    '<div class="acts"><button class="btn" data-close>Cancel</button>'+
+    '<button class="btn solid" id="cok">Erase</button></div>', m => {
+      m.querySelector("#cok").onclick = () => { closeSheet(); ok(); };
+    });
+}
+
+const opts = (arr, sel, vk, nk) => arr.map(o =>
+  '<option value="'+esc(o[vk])+'" '+(o[vk]===sel?"selected":"")+'>'+esc(o[nk])+'</option>').join("");
+
+function editSheet(type, existing){
+  const i = existing || { type, title:"", date:type==="task"||type==="event"||type==="journal" ? TODAY() : null,
+    brand:"none", platform:"", stage:"idea", prio:"", time:"", body:"", sketch:null };
+  const isNew = !existing;
+  const T = { task:"Task", event:"Event", content:"Piece", journal:"Entry", note:"Note" }[i.type];
+
+  let fields = '<label><span class="lb">'+(i.type==="journal"?"Title":i.type==="note"?"Note title":T)+'</span>'+
+    '<input class="field" id="f-title" value="'+esc(i.title)+'" placeholder="'+
+      (i.type==="content"?"Working title":i.type==="journal"?"Optional":"What is it")+'"></label>';
+
+  if(i.type === "task"){
+    fields += '<div class="two"><label><span class="lb">Due</span><input class="field" id="f-date" type="date" value="'+(i.date||"")+'"></label>'+
+      '<label><span class="lb">Priority</span><select class="field" id="f-prio">'+opts(PRIOS,i.prio,"id","name")+'</select></label></div>';
+  }
+  if(i.type === "event"){
+    fields += '<div class="two"><label><span class="lb">Date</span><input class="field" id="f-date" type="date" value="'+(i.date||"")+'"></label>'+
+      '<label><span class="lb">Time</span><input class="field" id="f-time" type="time" value="'+esc(i.time)+'"></label></div>';
+  }
+  if(i.type === "content"){
+    fields += '<div class="two"><label><span class="lb">Stage</span><select class="field" id="f-stage">'+opts(STAGES,i.stage,"id","name")+'</select></label>'+
+      '<label><span class="lb">Platform</span><select class="field" id="f-plat"><option value="">None</option>'+
+        PLATFORMS.map(p=>'<option '+(p===i.platform?"selected":"")+'>'+p+'</option>').join("")+'</select></label></div>'+
+      '<label><span class="lb">Target date</span><input class="field" id="f-date" type="date" value="'+(i.date||"")+'"></label>';
+  }
+  if(i.type === "journal"){
+    fields += '<label><span class="lb">Date</span><input class="field" id="f-date" type="date" value="'+(i.date||TODAY())+'"></label>'+
+      '<label><span class="lb">Entry</span><textarea class="field" id="f-body" placeholder="Write it down.">'+esc(i.body)+'</textarea></label>'+
+      '<div class="lb">Sketch</div><canvas class="pad" id="padc" width="900" height="560"></canvas>'+
+      '<div class="padbar">'+
+        ["#20262B","#C22E4F","#2F6E8F","#8C6A2F"].map((c,n)=>'<button class="swatch '+(n===0?"on":"")+'" data-color="'+c+'" style="background:'+c+'" aria-label="Ink"></button>').join("")+
+        '<button class="btn" id="padclear" style="margin-left:auto">Clear</button></div>';
+  }
+  if(i.type === "note"){
+    fields += '<label><span class="lb">Note</span><textarea class="field" id="f-body" style="min-height:110px">'+esc(i.body)+'</textarea></label>';
+  }
+
+  fields += '<label><span class="lb">Brand</span><select class="field" id="f-brand">'+opts(BRANDS,i.brand,"id","name")+'</select></label>';
+
+  openSheet('<h2>'+(isNew?"New ":"Edit ")+T+'</h2>'+fields+
+    '<div class="acts">'+(isNew?"":'<button class="btn danger left" id="fdel">Delete</button>')+
+    '<button class="btn" data-close>Cancel</button>'+
+    '<button class="btn solid" id="fsave">'+(isNew?"Add":"Save")+'</button></div>', m => {
+
+    if(i.type === "journal") wireSketch(m, i.sketch);
+
+    m.querySelector("#fsave").onclick = () => {
+      const g = id => { const el = m.querySelector(id); return el ? el.value : undefined; };
+      const patch = { title: (g("#f-title")||"").trim(), brand: g("#f-brand") };
+      if(m.querySelector("#f-date"))  patch.date  = g("#f-date") || null;
+      if(m.querySelector("#f-time"))  patch.time  = g("#f-time") || "";
+      if(m.querySelector("#f-prio"))  patch.prio  = g("#f-prio");
+      if(m.querySelector("#f-stage")) patch.stage = g("#f-stage");
+      if(m.querySelector("#f-plat"))  patch.platform = g("#f-plat");
+      if(m.querySelector("#f-body"))  patch.body  = g("#f-body");
+      if(i.type === "journal") patch.sketch = sketchGet(m);
+      if(!patch.title && !patch.body && !patch.sketch){ toast("Give it a title first."); return; }
+      if(!patch.title) patch.title = i.type === "journal" ? fmt(patch.date) : "Untitled";
+      if(isNew) add(Object.assign({ type:i.type }, patch));
+      else update(i.id, patch);
+      if(patch.date) S.ui.calSel = patch.date;
+      closeSheet(); render(); toast(isNew ? "Added" : "Saved");
+    };
+    const del = m.querySelector("#fdel");
+    if(del) del.onclick = () => { remove(i.id); closeSheet(); render(); toast("Deleted"); };
+  });
+}
+
+/* ============ sketch pad ============ */
+function sketchGet(m){
+  const c = m.querySelector("#padc");
+  if(!c) return null;
+  return c._dirty ? c.toDataURL("image/png") : (c._orig || null);
+}
+function wireSketch(m, existing){
+  const c = m.querySelector("#padc");
+  if(!c) return null;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#F3EEE2";
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  c._orig = existing || null;
+  c._dirty = false;
+
+  if(existing){
+    const img = new Image();
+    img.onload = () => ctx.drawImage(img, 0, 0, c.width, c.height);
+    img.src = existing;
+  }
+
+  let color = "#20262B", drawing = false, last = null;
+  m.querySelectorAll("[data-color]").forEach(b => b.onclick = () => {
+    color = b.getAttribute("data-color");
+    m.querySelectorAll("[data-color]").forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+  });
+  m.querySelector("#padclear").onclick = () => {
+    ctx.fillStyle = "#F3EEE2"; ctx.fillRect(0, 0, c.width, c.height);
+    c._dirty = true; c._orig = null;
+  };
+
+  const pos = e => {
+    const r = c.getBoundingClientRect();
+    return { x:(e.clientX - r.left) * (c.width / r.width), y:(e.clientY - r.top) * (c.height / r.height) };
+  };
+  c.addEventListener("pointerdown", e => {
+    e.preventDefault(); drawing = true; c.setPointerCapture(e.pointerId); last = pos(e);
+  });
+  c.addEventListener("pointermove", e => {
+    if(!drawing) return;
+    e.preventDefault();
+    const p = pos(e);
+    // Apple Pencil and other pressure pens report 0..1; mice report 0.5 while down.
+    const pressure = (e.pointerType === "pen" && e.pressure > 0) ? e.pressure : 0.55;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1 + pressure * 6;
+    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    last = p; c._dirty = true;
+  });
+  const stop = () => { drawing = false; };
+  c.addEventListener("pointerup", stop);
+  c.addEventListener("pointercancel", stop);
+  c.addEventListener("pointerleave", stop);
+  return existing;
+}
+
+/* ============ global events ============ */
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-nav],[data-toggle],[data-edit],[data-new],[data-day],[data-mon],[data-tf],[data-ts],[data-bf],[data-jt]");
+  if(!el) return;
+  const A = n => el.getAttribute(n);
+
+  if(A("data-nav")){ go(A("data-nav")); return; }
+  if(A("data-toggle")){
+    const i = find(A("data-toggle"));
+    if(i){ update(i.id, { done: !i.done }); render(); }
+    return;
+  }
+  if(A("data-edit")){
+    const i = find(A("data-edit"));
+    if(i) editSheet(i.type, i);
+    return;
+  }
+  if(A("data-new")){ editSheet(A("data-new")); return; }
+  if(A("data-day")){
+    S.ui.calSel = S.ui.calSel === A("data-day") ? null : A("data-day");
+    render(); return;
+  }
+  if(A("data-mon") !== null && A("data-mon") !== undefined && el.hasAttribute("data-mon")){
+    const step = +A("data-mon");
+    const now = new Date();
+    const cur = S.ui.calMonth || (now.getFullYear()+"-"+pad2(now.getMonth()+1));
+    if(step === 0){ S.ui.calMonth = null; S.ui.calSel = TODAY(); }
+    else{
+      const d = new Date(+cur.split("-")[0], +cur.split("-")[1] - 1 + step, 1);
+      S.ui.calMonth = d.getFullYear()+"-"+pad2(d.getMonth()+1);
+    }
+    render(); return;
+  }
+  if(A("data-tf")){ S.ui.taskFilter = A("data-tf"); render(); return; }
+  if(A("data-ts")){ S.ui.taskSort = A("data-ts"); render(); return; }
+  if(A("data-bf")){ S.ui.brandFilter = A("data-bf"); render(); return; }
+  if(A("data-jt")){ S.ui.jTab = A("data-jt"); render(); return; }
+});
+
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape") closeSheet();
+});
+
+/* ============ seed on first run ============ */
+function seed(){
+  if(localStorage.getItem(KEY)) return;
+  const t = new Date();
+  const plus = n => { const d = new Date(t); d.setDate(d.getDate()+n); return iso(d); };
+  S.items = [
+    { id:uid(), type:"content", title:"TPWD notification rule follow up", brand:"tab", platform:"Substack", stage:"research", date:plus(4), prio:"", done:false, body:"", created:new Date().toISOString() },
+    { id:uid(), type:"content", title:"September dark moon module: dragons", brand:"tfc", platform:"MoonX", stage:"draft", date:plus(9), prio:"", done:false, body:"", created:new Date().toISOString() },
+    { id:uid(), type:"task", title:"Pull Powderhorn WMA work session audio", brand:"tab", date:plus(1), prio:"high", done:false, body:"", created:new Date().toISOString() },
+    { id:uid(), type:"task", title:"Invoice for logo revisions", brand:"bd", date:plus(3), prio:"med", done:false, body:"", created:new Date().toISOString() },
+    { id:uid(), type:"event", title:"Feed run, back pasture", brand:"kha", date:iso(t), time:"07:30", done:false, body:"", created:new Date().toISOString() }
+  ];
+  save();
+}
+
+/* ============ offline ============ */
+function registerSW(){
+  if(!("serviceWorker" in navigator)) return;
+  if(location.protocol === "file:") return; // needs http(s)
+  navigator.serviceWorker.register("./sw.js").then(reg => {
+    reg.addEventListener("updatefound", () => {
+      const sw = reg.installing;
+      if(!sw) return;
+      sw.addEventListener("statechange", () => {
+        if(sw.state === "installed" && navigator.serviceWorker.controller){
+          toast("Update ready. Close and reopen.");
+        }
+      });
+    });
+  }).catch(() => {});
+}
+// Ask the browser not to evict this data. Not honoured everywhere, harmless where it is not.
+function requestPersistence(){
+  if(navigator.storage && navigator.storage.persist){
+    navigator.storage.persist().catch(() => {});
+  }
+}
+
+/* ============ boot ============ */
+load();
+if(!S.items.length) { seed(); load(); }
+S.ui.calSel = TODAY();
+render();
+registerSW();
+requestPersistence();
+</script>
+</body>
+</html>
